@@ -1,0 +1,26 @@
+services:
+  wgcf-socks:
+    image: ghcr.io/agogo233/wgcf-socks:latest
+    container_name: wgcf-socks
+    restart: unless-stopped
+    ports:
+      - "25344:25344"
+      - "25345:25345"
+    environment:
+      # 宿主 bind mount 目录的属主 UID/GID,按 `id -u`/`id -g` 修改;
+      # 首次启动会自动把 /data 目录 chown 到该 UID/GID
+      PUID: "1000"
+      PGID: "1000"
+      ENABLE_SOCKS: "true"
+      ENABLE_HTTP: "true"
+      # 公网暴露建议开启鉴权
+      # SOCKS_USER: "user"
+      # SOCKS_PASS: "pass"
+      # HTTP_USER: "user"
+      # HTTP_PASS: "pass"
+      # 可选:预制 Warp+ key,首启自动绑定
+      # LICENSE_KEY: "your-official-warp-plus-key"
+      # KEEPALIVE: "25"
+      # DEVICE_MODEL: "PC"
+    volumes:
+      - ./data:/data

@@ -21,7 +21,7 @@ RUN apk add --no-cache git && \
 
 FROM alpine:3.24.2
 
-RUN apk add --no-cache ca-certificates tzdata && \
+RUN apk add --no-cache ca-certificates tzdata su-exec shadow && \
     addgroup -S wgcf && adduser -S -G wgcf wgcf && \
     mkdir -p /data && chown wgcf:wgcf /data
 
@@ -29,8 +29,6 @@ COPY --from=wgcf-builder /out/wgcf /usr/local/bin/wgcf
 COPY --from=wireproxy-builder /go/bin/wireproxy /usr/local/bin/wireproxy
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
-
-USER wgcf
 
 EXPOSE 25344 25345
 

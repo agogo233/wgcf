@@ -94,6 +94,33 @@ wait_for_proxy() {
 	return 1
 }
 
+# Root init: align the wgcf user with PUID/PGID and fix up /data ownership
+# (named volumes or host bind mounts may be root-owned), then drop
+# privileges before doing anything else.
+if [ "$(id -u)" = "0" ]; then
+	PUID="${PUID:-1000}"
+	PGID="${PGID:-1000}"
+	for v in "$PUID" "$PGID"; do
+		case "$v" in
+		'' | 0 | *[!0-9]*)
+			log "invalid PUID/PGID '$v': must be a positive integer"
+			exit 1
+			;;
+		esac
+	done
+	log "ensuring /data is owned by ${PUID}:${PGID}"
+	[ "$(id -g wgcf)" != "$PGID" ] && groupmod -o -g "$PGID" wgcf
+	[ "$(id -u wgcf)" != "$PUID" ] && usermod -o -u "$PUID" wgcf
+	mkdir -p /data
+	chown -R "$PUID:$PGID" /data || log "warning: could not fully chown /data"
+	exec su-exec wgcf "$0" "$@"
+fi
+
+if [ ! -w /data ]; then
+	log "no write access to /data (uid=$(id -u) gid=$(id -g)); start the container as root so PUID/PGID can chown /data, or make /data writable by the running user"
+	exit 1
+fi
+
 mkdir -p /data
 
 # 1) Register a new account on first boot, reuse it afterwards.
