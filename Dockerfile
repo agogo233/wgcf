@@ -13,11 +13,13 @@ RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /out/wgcf
 FROM golang:1.27.0-alpine AS wireproxy-builder
 
 ARG GOPROXY=https://goproxy.cn,direct
-ARG WIREPROXY_VERSION=latest
 ENV GOPROXY=${GOPROXY} \
     GOTOOLCHAIN=auto
+
+WORKDIR /wp
+COPY third_party/wireproxy/ ./
 RUN apk add --no-cache git && \
-    CGO_ENABLED=0 go install "github.com/windtf/wireproxy/cmd/wireproxy@${WIREPROXY_VERSION}"
+    CGO_ENABLED=0 go build -o /out/wireproxy ./cmd/wireproxy
 
 FROM alpine:3.24.2
 
@@ -26,7 +28,7 @@ RUN apk add --no-cache ca-certificates tzdata su-exec shadow && \
     mkdir -p /data && chown wgcf:wgcf /data
 
 COPY --from=wgcf-builder /out/wgcf /usr/local/bin/wgcf
-COPY --from=wireproxy-builder /go/bin/wireproxy /usr/local/bin/wireproxy
+COPY --from=wireproxy-builder /out/wireproxy /usr/local/bin/wireproxy
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
